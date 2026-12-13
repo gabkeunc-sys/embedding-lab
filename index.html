@@ -2,16 +2,17 @@
 <title>Embedding Lab · Gap Coding Lab</title>
 <style>
 *{box-sizing:border-box}body{background:#f3f6f6;color:#162d43;font:16px/1.6 system-ui,sans-serif;margin:0}main{max-width:920px;margin:auto;padding:24px 4%}a{color:#066b68}header,nav,.flex{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header a{font-weight:750;text-decoration:none;letter-spacing:.08em}h1{font-size:clamp(26px,4vw,40px);line-height:1.25;margin:32px 0 14px}h2{font-size:20px}nav button{flex:1;white-space:nowrap}button,select,input,textarea{color:inherit;font:inherit;background:white;border:1px solid #b7c8ca;border-radius:8px;padding:9px 12px;max-width:100%}button,select,summary{cursor:pointer;font-weight:650}button.active,#run{background:#096c67;color:white;border-color:#096c67}button:disabled{opacity:.5}section,details{background:white;padding:clamp(14px,3vw,26px);border-radius:14px;margin:16px 0;border:1px solid #d9e2e3}label{display:block;font-weight:650;margin:12px 0}input,textarea{display:block;width:100%;font-weight:400;margin-top:5px}textarea{resize:vertical}#geo label{flex:1;min-width:120px}small,#status,footer{font-size:14px;color:#496171}pre{overflow:auto;font:14px/1.65 monospace;background:#122c41;color:#ecf6fa;padding:16px;border-radius:8px}#graph{position:relative;height:340px}#rows{white-space:pre-wrap;font-variant-numeric:tabular-nums;line-height:2;overflow-wrap:anywhere}#rows b{color:#08766d}#status{margin-top:10px}footer{margin:26px 0}p{word-break:keep-all;overflow-wrap:anywhere}#run{padding-inline:24px}summary{color:#086964}#raw{max-height:330px} [hidden]{display:none!important}
+nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{font-size:15px;padding:10px 4px}#steps{min-width:0}.scroll{overflow:auto;max-height:345px;margin:12px 0}table{border-collapse:collapse;width:100%;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:7px 10px;border-bottom:1px solid #dae6e5;white-space:nowrap}th{position:sticky;top:0;background:#e1f0ee}td:first-child,th:first-child{text-align:left}.eq{padding:14px;background:#edf6f4;border-left:3px solid teal;white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin:12px 0}#steps h3{margin-top:28px;font-size:18px}#rows div{padding:6px 0;border-bottom:1px solid #edf3f3}#graph{max-width:100%} @media(max-width:560px){nav{grid-template-columns:1fr 1fr}nav button{font-size:14px}}
 </style>
 <main>
-<header><a href="https://gapcodinglab.blogspot.com/">GAP CODING LAB ↗</a><button id="lang"></button></header>
+<header><a href="https://gabcoding.blogspot.com/2026/12/python.html">GAP CODING LAB ↗</a><button id="lang"></button></header>
 <h1 id="heading"></h1><p id="intro"></p><nav id="nav"></nav>
 <section><div class="flex"><select id="preset" aria-label="Examples"></select><button id="reset"></button></div>
-<div id="geo" class="flex"><label>A<input id="a" maxlength="45"></label><label>B<input id="b" maxlength="45"></label></div>
-<div id="search"><label><span id="ql"></span><input id="q" maxlength="200"></label><label><span id="dl"></span><textarea rows="6" maxlength="2000" id="docs"></textarea></label>
-<div class="flex"><label>Top K <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label><button id="compare"></button></div></div>
+<div id="geo" class="flex"><label>A<input id="a" maxlength="150"></label><label>B<input id="b" maxlength="150"></label></div>
+<div id="matrixbox"><label><span id="ml"></span><textarea rows="5" maxlength="1500" id="matrix"></textarea></label><label id="maskbox"><span id="masklabel"></span><input id="mask" maxlength="40"></label></div><div id="search"><label><span id="ql"></span><input id="q" maxlength="200"></label><label><span id="dl"></span><textarea rows="6" maxlength="2000" id="docs"></textarea></label>
+<div class="flex"><label><span id="relname"></span><input id="rel" maxlength="18"></label><label>Top K <select id="k"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label><button id="compare"></button></div></div>
 <p id="hint"></p><button id="run"></button><div id="status" role="status"></div></section>
-<section hidden id="result"><h2 id="title"></h2><div id="graph"><canvas id="plot"></canvas></div><div id="rows"></div><p id="explain"></p><details><summary id="more"></summary><pre id="raw"></pre></details></section>
+<section hidden id="result"><h2 id="title"></h2><div id="graph"><canvas id="plot"></canvas></div><div id="rows"></div><p id="explain"></p><div id="steps"></div><details><summary id="more"></summary><pre id="raw"></pre></details></section>
 <details><summary id="code"></summary><pre id="py">import math, json, re
 from collections import Counter
 
@@ -54,19 +55,75 @@ def rank(rows):
     scores=[(i,cosine(query,v)) for i,v in enumerate(rows[1:])]
     return sorted(scores,key=lambda pair:-pair[1])
 
+def inspect_pair(a,b):
+    products=[x*y for x,y in zip(a,b)]
+    square_a=[x*x for x in a]
+    square_b=[x*x for x in b]
+    gaps=[(x-y)**2 for x,y in zip(a,b)]
+    denom=length(a)*length(b)
+    shares=[x/denom for x in products]
+    return dict(a=a,b=b,products=products,aa=square_a,bb=square_b,
+                gaps=gaps,shares=shares,summary=geometry(a,b))
+
+def projection(a,b):
+    scale=dot(a,b)/dot(b,b)
+    p=[scale*y for y in b]
+    residual=[x-y for x,y in zip(a,p)]
+    return dict(scale=scale,p=p,residual=residual,
+                signed=dot(a,unit(b)),check=dot(residual,b),
+                error=length(residual))
+
+def pooling(rows,mask):
+    selected=[row for row,m in zip(rows,mask) if m]
+    totals=[sum(col) for col in zip(*selected)]
+    mean=[s/len(selected) for s in totals]
+    return dict(n=len(selected),totals=totals,mean=mean,
+                norm=length(mean),direction=unit(mean) if length(mean) else None)
+
+def distances(q,v):
+    return [dot(q,v),cosine(q,v),math.dist(q,v),
+            sum(abs(x-y) for x,y in zip(q,v)),math.dist(unit(q),unit(v))]
+
+def evaluate(scores,relevant):
+    hits=0
+    curve=[]
+    for k,(i,score) in enumerate(scores,1):
+        hits+=int(i+1 in relevant)
+        p=hits/k
+        r=hits/len(relevant)
+        curve.append([k,i+1,hits,p,r,2*p*r/(p+r) if hits else 0])
+    return curve
+
 def calculate(payload):
     d=json.loads(payload)
-    if d[&#x27;mode&#x27;]==1:
-        result=geometry(*d[&#x27;vectors&#x27;])
+    mode=d[&#x27;mode&#x27;]
+    rows=d.get(&#x27;vectors&#x27;,[])
+    if mode in (1,4):
+        result=inspect_pair(*rows)
+        if mode==4:
+            result[&#x27;proj&#x27;]=projection(*rows)
+    elif mode==5:
+        result=pooling(rows,d[&#x27;mask&#x27;])
+    elif mode==6:
+        result=[distances(rows[0],v) for v in rows[1:]]
     else:
-        if d[&#x27;mode&#x27;]==2:
+        terms=[]
+        info=[]
+        unknown=[]
+        if mode==2:
             rows,terms=tfidf(d[&#x27;query&#x27;],d[&#x27;docs&#x27;])
-        else:
-            rows,terms=d[&#x27;vectors&#x27;],[]
-        result=[rank(rows),rows,terms]
+            counts=[Counter(re.findall(r&#x27;\w+&#x27;,s.casefold())) for s in [d[&#x27;query&#x27;]]+d[&#x27;docs&#x27;]]
+            unknown=sorted(set(counts[0])-set(terms))
+            for t in terms:
+                df=sum(t in c for c in counts[1:])
+                info.append([df,1+math.log(len(rows)/(1+df)),[c[t] for c in counts]])
+        scores=rank(rows)
+        result=dict(scores=scores,rows=rows,terms=terms,info=info,unknown=unknown,
+                    pairs=[inspect_pair(rows[0],v) for v in rows[1:]],
+                    curve=evaluate(scores,d[&#x27;relevant&#x27;]))
     return json.dumps(result,ensure_ascii=False,allow_nan=False)
 </pre></details>
-<footer>Dr. Gabkeun, Choi · <a href="https://gapcodinglab.blogspot.com/">Gap Coding Lab</a> · <a href="https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2">MiniLM</a> · Pyodide 0.27.7 · Chart.js 4.4.9</footer></main>
+<footer>Dr. Gabkeun, Choi · <a href="https://gabcoding.blogspot.com/2026/12/python.html">Gap Coding Lab</a> · <a href="https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2">MiniLM</a> · Pyodide 0.27.7 · Chart.js 4.4.9</footer></main>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
 <script>
@@ -80,7 +137,7 @@ const samples=[
 ["I boarded a ship at Busan port.","The ferry set sail.","I ate a sweet pear.","I feel full after lunch.","Workers unloaded cargo at Busan port.","부산항에서 배를 탔다."],
 ["Bicycle parking is allowed.","Bicycle parking is prohibited.","You can leave your bike here.","The car park is full.","Bicycle parking is allowed.","자전거 주차가 가능합니다."]
 ]
-, presets=[['3, 4','6, 8'],['3, 4','4, -3'],['3, 4','-3, -4'],['3, 4','4, 3']],tabs=L(['벡터 계산','단어 검색','문장 검색'],['Vectors','TF-IDF','Embeddings'])
+, tabs=L(['벡터 계산','단어 검색','문장 검색','정사영','평균 풀링','거리와 순위'],['Vectors','TF-IDF','Embeddings','Projection','Pooling','Rankings'])
 document.documentElement.lang=L('ko','en')
 put('heading','임베딩과 벡터 유사도','Embeddings and vector similarity')
 put('intro','예제를 고르고 값을 바꾼 뒤 Python을 실행하세요. 계산은 이 브라우저 안에서 진행됩니다.','Choose an example, edit the inputs and run Python in your browser.')
@@ -91,35 +148,70 @@ put('ql','질문','Query');put('dl','비교할 문장 · 한 줄에 하나씩, �
 put('run','Python 실행','Run Python');put('code','실행하는 Python 코드','Python source');put('more','입력 벡터와 계산 데이터','Vectors and calculation data')
 tabs.forEach((v,i)=>{const b=document.createElement('button');b.textContent='0'+(i+1)+'  '+v;b.onclick=()=>change(i+1);$('nav').append(b)})
 function clearResult(){$('result').hidden=true;$('status').textContent=''}
+const ex={
+1:[['같은 방향','Parallel','3,4','6,8'],['직각','Orthogonal','3,4','4,-3'],['반대 방향','Opposite','3,4','-3,-4'],['좌표 교환','Swap coordinates','3,4','4,3'],['60°','60°','1,1,0','1,0,1'],['둔각','Obtuse','2,-1','-1,2'],['원핫 벡터','One-hot','1,0,0','0,0,1'],['소수와 음수','Signed decimals','0.2,-0.5,0.3','0.1,0.4,-0.2']],
+4:[['수평선에 내리기','Horizontal axis','3,4','2,0'],['대각선 위의 점','Diagonal','3,4','1,1'],['부호가 음수인 경우','Negative projection','-3,2','2,0'],['직각인 경우','Perpendicular','3,4','4,-3']],
+5:[['패딩 제외','Ignore padding','2,0\n0,4\n0,0','1,1,0'],['패딩 포함','Include padding','2,0\n0,4\n0,0','1,1,1'],['서로 상쇄','Cancellation','1,-2\n-1,2','1,1'],['3차원 평균','3D mean','1,0,2\n2,3,1\n0,0,0','1,1,0']],
+6:[['길이와 방향','Scale and direction','3,4\n6,8\n4,3\n30,20'],['격자와 직선','Grid vs straight line','1,1\n4,1\n3,3\n1,5'],['단위벡터','Unit vectors','1,0\n0.8,0.6\n0,1\n-1,0'],['3차원 검색','3D retrieval','1,2,3\n3,2,1\n2,4,6\n1,2,2']]
+}
+const words=[
+['배송 문의','Delivery'],['배의 의미','Ship and context'],['주차와 부정 표현','Parking and negation'],
+['희귀 단어','Rare terms',['지연 보상','배송 조회','배송 지연','배송 지연 보상'],['delay compensation','delivery tracking','delivery delay','delivery delay compensation']],
+['반복의 효과','Repetition',['사과 배','사과 배','사과 사과 배','사과 사과 배 배','포도'],['apple pear','apple pear','apple apple pear','apple apple pear pear','grapes']],
+['어휘 밖 단어','Unknown terms',['환불','배송 지연','배송 보상'],['refund','delivery delay','delivery compensation']]]
+ex[2]=words;ex[3]=words.slice(0,3)
+const searching=()=>mode===2||mode===3
+const V=x=>Number.isFinite(x)?Number(x.toFixed(6)).toString():String(x)
+const vec=v=>'('+v.map(V).join(', ')+')'
 function reset(){
- const i=$('preset').selectedIndex
- if(mode===1){[$('a').value,$('b').value]=presets[i]}
- else{const [q,...docs]=samples[i+(en?3:0)];$('q').value=q;$('docs').value=docs.join('\n');$('k').value='3'}
+ const i=$('preset').selectedIndex,[,,a,b]=ex[mode][i]
+ if(searching()){
+ const [q,...docs]=i<3?samples[i+(en?3:0)]:(en?b:a)
+ $('q').value=q;$('docs').value=docs.join('\n');$('k').value='3'
+ $('rel').value=[en?'1,5':'1,5','1,5','2,4,5','3','1,2,3','1'][i]
+ }else if(mode<=4){$('a').value=a;$('b').value=b}
+ else{$('matrix').value=a;$('mask').value=b||''}
  clearResult()
 }
-function change(n,keep=false){
- mode=[1,2,3].includes(n)?n:1
+function change(n,keep=false,idx=0){
+ mode=ex[n]?n:1
  Array.from($('nav').children).forEach((b,i)=>b.classList.toggle('active',i+1===mode))
- $('geo').hidden=mode!==1;$('search').hidden=mode===1
+ $('geo').hidden=![1,4].includes(mode);$('search').hidden=!searching();$('matrixbox').hidden=mode<5;$('maskbox').hidden=mode!==5
+ put('ml',mode===5?'토큰 벡터 · 한 줄에 하나':'첫 줄은 질문, 다음 줄부터 후보','One '+(mode===5?'token vector per line':'query on line one, then one candidate per line'))
+ put('masklabel','포함할 행은 1, 제외할 행은 0','Mask · 1 includes a row, 0 ignores it')
+ put('relname','관련 문서 번호 · 쉼표로 구분','Relevant document IDs · comma separated')
  put('compare',mode===2?'같은 입력으로 문장 검색':'같은 입력으로 단어 검색',mode===2?'Compare with embeddings':'Compare with TF-IDF')
  $('hint').textContent=[
- L('쉼표로 두 좌표를 구분하세요. B의 두 값을 모두 두 배로 바꾸면 무엇이 달라질까요?','Separate two coordinates with a comma. What changes if you double both values of B?'),
- L('문장 속 단어를 띄어쓰기와 문장부호로 나눕니다. 한국어 조사는 붙은 채로 남습니다.','Words are split at spaces and punctuation. Korean particles stay attached.'),
- L('기본 예제는 미리 추출한 384차원 벡터를 씁니다. 새 문장을 입력하면 첫 실행 때 다국어 모델 약 110 MB를 내려받아 전체 문장을 다시 변환합니다.','Examples use precomputed 384-dimensional vectors. Custom text downloads a multilingual model (about 110 MB) once and re-encodes all inputs.')][mode-1]
- if(!keep){
+ L('두 벡터에 같은 수의 좌표를 입력하세요. 2~12차원까지 계산합니다.','Enter two vectors of equal size, from 2 to 12 coordinates.'),
+ L('문서에 등장한 단어로 어휘를 만듭니다. 질문에서 빠지는 단어를 확인해 보세요.','The vocabulary comes from documents. Which query words disappear?'),
+ L('기본 예제는 384차원 벡터를 사용합니다. 새 문장은 첫 실행에 약 110 MB를 내려받아 기기에서 변환합니다.','Presets use 384 dimensions. Custom inputs download about 110 MB once for local encoding.'),
+ L('A를 B가 놓인 직선에 투영합니다. B를 두 배로 바꿔 보세요.','Project A onto the line through B. Try doubling B.'),
+ L('같은 차원의 벡터를 2~10행 입력하세요. 마스크를 바꾸며 평균의 길이를 비교하세요.','Enter 2–10 equal-size rows. Change the mask and compare the length of the mean.'),
+ L('후보 2~9개를 입력하세요. 각 지표에서 가장 가까운 후보를 예측해 보세요.','Enter 2–9 candidates. Predict the winner for each metric.')][mode-1]
+ const old=$('preset').selectedIndex
  $('preset').replaceChildren()
- const names=mode===1?L(['같은 방향','직각','반대 방향','좌표 교환'],['Parallel','Right angle','Opposite','Swap coordinates']):L(['배송 문의','배의 의미','주차와 부정 표현'],['Delivery','Ship and context','Parking and negation'])
- names.forEach(n=>$('preset').add(new Option(n,n)));reset()
- }
+ ex[mode].forEach(r=>$('preset').add(new Option(r[+en])))
+ $('preset').selectedIndex=keep&&old>=0&&old<ex[mode].length?old:(!keep&&ex[mode][idx]?idx:0)
+ if(!keep)reset()
+ else if(old>2||old<0){$('preset').add(new Option(L('직접 입력','Custom input')));$('preset').selectedIndex=ex[mode].length}
  clearResult()
 }
-$('compare').onclick=()=>change(5-mode,true);$('reset').onclick=reset;$('preset').onchange=reset
-for(const id of ['q','docs','a','b','k'])$(id).oninput=clearResult
-change(mode)
-function coords(id){
- const s=$(id).value.split(',').map(x=>x.trim())
- if(s.length!==2||s.some(x=>!x||!Number.isFinite(+x)||Math.abs(+x)>10000||(+x!==0&&Math.abs(+x)<.0001))||s.every(x=>+x===0))throw Error(L('0이 아닌 벡터를 입력하세요. 각 좌표는 0 또는 절댓값 0.0001~10000인 수입니다.','Enter a nonzero vector. Use zero or coordinates with magnitude 0.0001 to 10000.'))
- return s.map(Number)
+$('compare').onclick=()=>change(5-mode,true)
+$('reset').onclick=()=>{if(!ex[mode][$('preset').selectedIndex])$('preset').selectedIndex=0;reset()}
+$('preset').onchange=()=>{if(ex[mode][$('preset').selectedIndex])reset()}
+for(const id of ['q','docs','a','b','k','mask','matrix','rel'])$(id).oninput=clearResult
+change(mode,false,Number(params.get('ex'))||0)
+$('lang').onclick=()=>location.search='?lang='+L('en','ko')+'&lab='+mode+'&ex='+$('preset').selectedIndex
+function numbers(s){
+ const values=s.split(',').map(x=>x.trim())
+ if(values.some(x=>!x||!Number.isFinite(+x)||Math.abs(+x)>10000||(+x!==0&&Math.abs(+x)<.0001)))throw Error(L('각 값은 0 또는 절댓값 0.0001~10000인 수로 입력하세요.','Enter zero or numbers with magnitude 0.0001 to 10000.'))
+ return values.map(Number)
+}
+function inputs(){
+ const rows=mode<5?[$('a').value,$('b').value]:$('matrix').value.trim().split(/\n/),v=rows.map(numbers)
+ if(v.length<(mode===6?3:2)||v.length>10||v.some(a=>a.length!==v[0].length||a.length<2||a.length>12||(mode===4&&a.length!==2)))throw Error(L('행 수와 좌표 개수를 확인하세요. 모든 행의 차원은 같아야 합니다. 정사영은 2차원입니다.','Check row count and equal dimensions (2–12, exactly two for projection).'))
+ if(mode!==5&&v.some(a=>a.every(x=>x===0)))throw Error(L('영벡터는 길이가 0이므로 방향과 코사인을 정의할 수 없습니다.','The zero vector has no direction. Cosine is undefined.'))
+ return v
 }
 async function vectors(texts){
  cache??=await fetch('vectors.json').then(r=>r.json())
@@ -132,32 +224,98 @@ async function vectors(texts){
  for(const t of texts)rows.push(Array.from((await extractor(t,{pooling:'mean',normalize:true})).data))
  return rows
 }
-const f=x=>x.toFixed(4)
+const f=x=>x.toFixed(4),colors=['#086c68','#d66028','#5467aa','#884571']
+const node=(tag,s,parent=$('steps'))=>{let x=document.createElement(tag);x.textContent=s;parent.append(x);return x}
+const head=(k,e)=>node('h3',L(k,e)),para=(k,e)=>node('p',L(k,e)),eq=s=>node('div',s).className='eq'
+function table(headers,rs){
+ const box=node('div','');box.className='scroll';const t=node('table','',box)
+ ;[headers,...rs].forEach((arr,i)=>{const tr=node('tr','',t);for(let x of arr)node(i?'td':'th',typeof x==='number'?V(x):x,tr)})
+}
+function graph(labels,sets,type='bar'){
+ return {type,data:{labels,datasets:sets.map(([label,data],i)=>({label,data,borderColor:colors[i],backgroundColor:colors[i],borderRadius:3}))},options:{scales:{y:{beginAtZero:true}}}}
+}
+function plane(lines){
+ const m=Math.max(...lines.flatMap(x=>x.slice(1).flat()).map(Math.abs))*1.12
+ $('graph').style.maxWidth='390px';$('graph').style.aspectRatio='1';$('graph').style.height='auto'
+ return {type:'scatter',data:{datasets:lines.map(([label,v,start],i)=>({label,data:[start||[0,0],v].map(([x,y])=>({x,y})),showLine:true,pointRadius:[2,5],borderColor:colors[i],backgroundColor:colors[i],borderDash:i%2?[6,4]:[]}))},options:{plugins:{legend:{display:false}},layout:{padding:12},scales:{x:{min:-m,max:m,afterFit:s=>s.height=44},y:{min:-m,max:m,afterFit:s=>s.width=44}}}}
+}
+function detail(p,labels){
+ const [a,b,dot,c,angle,dist,nd,u,v]=p.summary
+ table(['i','Aᵢ','Bᵢ','Aᵢ²','Bᵢ²','AᵢBᵢ','(Aᵢ−Bᵢ)²','ÂᵢB̂ᵢ'],p.a.map((x,i)=>[labels?.[i]??i+1,x,p.b[i],p.aa[i],p.bb[i],p.products[i],p.gaps[i],p.shares[i]]))
+ const sum=(arr,n)=>arr.length>8?V(n):arr.map(x=>x<0?'('+V(x)+')':V(x)).join(' + ')
+ eq('‖A‖ = √('+sum(p.aa,a*a)+') ≈ '+V(a)+'\n‖B‖ = √('+sum(p.bb,b*b)+') ≈ '+V(b)+'\nA · B = '+sum(p.products,dot)+' ≈ '+V(dot))
+ eq('cos θ = '+V(dot)+' / ('+V(a)+' × '+V(b)+') ≈ '+V(c)+'\nθ = arccos('+V(c)+') × 180/π ≈ '+V(angle)+'°\nd = √('+sum(p.gaps,dist*dist)+') ≈ '+V(dist)+'\n‖Â − B̂‖ = √(2 − 2 × '+V(c)+') ≈ '+V(nd))
+ if(u.length<=12)eq('Â ≈ '+vec(u)+'\nB̂ ≈ '+vec(v))
+ para('마지막 열의 합이 코사인 유사도입니다. 표시는 반올림하고 계산에는 원래 값을 사용합니다.','The final column sums to the cosine. Displayed values are rounded after calculation.')
+}
 function render(d,r){
- $('result').hidden=false;chart?.destroy();$('rows').replaceChildren()
- function line(label,value){let b=document.createElement('b');b.textContent=label+'   ';$('rows').append(b,value,'\n')}
- let config
- if(mode===1){
- const [a,b,dot,c,deg,dist,nd,u,v]=r
- put('title','코사인 유사도  '+f(c),'Cosine similarity  '+f(c))
- line('‖A‖, ‖B‖',f(a)+', '+f(b));line('A · B',f(dot));line('θ',f(deg)+'°');line('‖A − B‖',f(dist));line('‖Â − B̂‖',f(nd))
- put('explain','A는 청록색 실선, B는 주황색 점선입니다. 색 선은 원점에서 두 좌표까지 이어집니다. 단위벡터 사이 거리의 제곱은 2 − 2 × 코사인 유사도입니다.','A is solid teal and B is dashed orange. Each line joins the origin to an endpoint. The squared distance between unit vectors is twice one minus the cosine similarity.')
- $('raw').textContent=JSON.stringify({A:d.vectors[0],B:d.vectors[1],unitA:u,unitB:v},null,2)
- let m=Math.max(...d.vectors.flat().map(Math.abs))*1.15
- $('graph').style.maxWidth='340px';$('graph').style.height=Math.min(340,$('result').clientWidth-54)+'px';$('graph').style.margin='auto'
- config={type:'scatter',data:{datasets:d.vectors.map(([x,y],i)=>({label:i?'B':'A',data:[{x:0,y:0},{x,y}],showLine:true,pointRadius:[2,6],borderColor:i?'#d65e23':'#087972',backgroundColor:i?'#d65e23':'#087972',borderDash:i?[6,5]:[]}))},options:{scales:{x:{min:-m,max:m,afterFit:s=>s.height=40},y:{min:-m,max:m,afterFit:s=>s.width=40}},plugins:{legend:{display:false}},layout:{padding:12}}}
- }else{
- $('graph').style.maxWidth='none';$('graph').style.height='300px';const [scores,rows,terms]=r,top=scores.slice(0,+$('k').value)
- put('title','검색 순위 · 코사인 유사도','Ranking · cosine similarity')
- top.forEach(([i,s],j)=>line((j+1)+'. D'+(i+1)+'  '+f(s),d.docs[i]))
- $('raw').textContent=JSON.stringify({terms,query:rows[0],documents:rows.slice(1)},null,2)
- put('explain','D 번호는 입력 순서입니다. 동점은 입력 순서로 표시합니다. 점수는 질문과의 유사도를 나타내며 사실 여부는 원문에서 판단합니다.','D numbers follow input order, which also breaks ties. Scores measure similarity to the query. Check the original documents for factual support.')
- config={type:'bar',data:{labels:top.map(([i])=>'D'+(i+1)),datasets:[{data:top.map(x=>x[1]),backgroundColor:top.map((_,i)=>i?'#42938e':'#dc682e'),borderRadius:4}]},options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:mode===2?0:-1,max:1}}}}
+ $('result').hidden=false;chart?.destroy();$('steps').replaceChildren();$('rows').replaceChildren();$('raw').textContent=JSON.stringify(r,null,2)
+ const g=$('graph');g.style.cssText='height:310px;margin:auto';g.hidden=!window.Chart
+ let cfg
+ if(mode===1||mode===4){
+ const [a,b,dot,c,angle,dist]=r.summary
+ put('title','코사인 '+f(c)+' · 각도 '+f(angle)+'°','Cosine '+f(c)+' · Angle '+f(angle)+'°')
+ $('rows').textContent='A · B = '+V(dot)+'     ‖A − B‖ ≈ '+V(dist)
+ const lines=[['A',r.a],['B',r.b]]
+ if(mode===4){
+ const z=r.proj
+ lines.push(['P',z.p],['A − P',r.a,z.p])
+ head('① B 방향으로 본 A의 길이','① Signed length along B')
+ eq('A · B / ‖B‖ = '+V(dot)+' / '+V(b)+' ≈ '+V(z.signed))
+ head('② 투영점 P와 수직 성분 R','② Projection P and residual R')
+ eq('t = (A · B) / (B · B) = '+V(dot)+' / '+V(b*b)+' ≈ '+V(z.scale)+'\nP = tB ≈ '+vec(z.p)+'\nR = A − P ≈ '+vec(z.residual)+'\nR · B ≈ '+V(z.check)+'     ‖R‖ ≈ '+V(z.error))
+ para('파란 점이 P입니다. 보라색 점선은 P에서 A로 향합니다. R과 B의 내적이 0이면 수직입니다.','P is blue. The purple dashed segment runs from P to A. A zero residual dot product confirms perpendicularity.')
  }
- $('graph').hidden=!window.Chart
- if(window.Chart)chart=new Chart($('plot'),{...config,options:{...config.options,responsive:true,maintainAspectRatio:false,animation:false}})
+ cfg=r.a.length===2?plane(lines):graph(r.a.map((_,i)=>i+1),[['A',r.a],['B',r.b]])
+ head('좌표별 계산','Coordinate arithmetic');detail(r)
+ put('explain','A는 청록색, B는 주황색입니다. 3차원 이상은 좌표별 막대를 비교합니다.','A is teal and B is orange. Higher dimensions use grouped bars.')
+ }else if(mode===5){
+ put('title','평균 벡터 '+vec(r.mean),'Mean vector '+vec(r.mean))
+ const dims=r.mean.map((_,i)=>i+1)
+ cfg=graph(dims,[[L('합','Sum'),r.totals],[L('평균','Mean'),r.mean]])
+ table(['i',...dims],d.vectors.map((v,i)=>[(i+1)+(d.mask[i]?' ✓':' ×'),...v]))
+ eq('Σ = '+vec(r.totals)+'\nμ = Σ / '+r.n+' ≈ '+vec(r.mean)+'\n‖μ‖ ≈ '+V(r.norm))
+ if(r.direction)eq('μ / ‖μ‖ ≈ '+vec(r.direction))
+ else para('합이 영벡터입니다. 방향을 정할 수 없어 정규화를 생략했습니다.','The sum is zero. Normalization is undefined.')
+ put('explain','✓ 표시가 있는 행만 분자와 분모에 포함합니다.','Only checked rows contribute to both the sum and the count.')
+ }else if(mode===6){
+ const names=['Dot ↑','Cos ↑','L2 ↓','L1 ↓','Unit L2 ↓'],ids=r.map((_,i)=>'D'+(i+1))
+ put('title','지표별 1위 비교','Winners by metric')
+ table(['ID',...names],r.map((a,i)=>[ids[i],...a]))
+ names.forEach((n,i)=>{let vals=r.map(x=>x[i]),best=(i<2?Math.max:Math.min)(...vals);eq(n+'   '+ids.filter((_,j)=>Math.abs(vals[j]-best)<1e-10).join(', ')+'   ≈ '+V(best))})
+ cfg=graph(ids,[['L2',r.map(x=>x[2])],['L1',r.map(x=>x[3])]])
+ put('explain','↑는 큰 값, ↓는 작은 값이 1위입니다. L1은 좌표별 절댓값 차이의 합입니다.','↑ favors larger scores and ↓ smaller ones. L1 sums absolute coordinate differences.')
+ }else{
+ const top=r.scores.slice(0,+$('k').value)
+ put('title','검색 순위 · 코사인 유사도','Ranking · cosine similarity')
+ top.forEach(([i,s],j)=>node('div',(j+1)+'. D'+(i+1)+'   '+f(s)+'   '+d.docs[i],$('rows')))
+ cfg=graph(top.map(([i])=>'D'+(i+1)),[['Cosine',top.map(x=>x[1])]])
+ cfg.options.scales.y={min:mode===2?0:-1,max:1}
+ put('explain','동점은 입력 순서입니다. 관련 문서 번호는 정답으로 간주할 문서를 직접 지정한 값입니다.','Ties follow input order. The relevant IDs are your judgments for this exercise.')
+ head('① K를 늘리면 달라지는 값','① Scores at every cutoff')
+ table(['K','ID',L('누적 적중','Hits'),'P','R','F1'],r.curve.map(([k,id,...v])=>[k===top.length?'▶ '+k:k,'D'+id,...v]))
+ const [k,,hits,p,rec,f1]=r.curve[top.length-1]
+ eq('P = '+hits+'/'+k+' ≈ '+V(p)+'\nR = '+hits+'/'+d.relevant.length+' ≈ '+V(rec)+'\nF1 = '+(hits?'2PR/(P+R) ≈ '+V(f1):'0'))
+ head('② 문서별 점수 분해','② Inspect a candidate')
+ const sel=node('select','');sel.setAttribute('aria-label','Document')
+ r.scores.forEach(([i])=>sel.add(new Option('D'+(i+1)+' · '+d.docs[i].slice(0,34),i)))
+ const end=node('div','')
+ function inspect(){
+ while(end.nextSibling)end.nextSibling.remove()
+ const i=+sel.value,p=r.pairs[i]
+ if(mode===2){
+ if(r.unknown.length)para('질문에서 제외한 단어 · '+r.unknown.join(', '),'Ignored query terms · '+r.unknown.join(', '))
+ table([L('단어','Term'),'DF','IDF','TF(Q)','TF(D)','Q','D'],r.info.map(([df,w,v],j)=>[r.terms[j],df,w,v[0],v[i+1],p.a[j],p.b[j]]))
+ }else{
+ para('384개 성분 중 기여도의 절댓값이 큰 순서입니다. 마지막 열 전체의 합으로 점수를 계산합니다.','Largest absolute contributions among 384 coordinates. All 384 contributions enter the score.')
+ table(['i','Q','D','Q̂ᵢD̂ᵢ'],p.shares.map((v,j)=>[j+1,p.a[j],p.b[j],v]).sort((x,y)=>Math.abs(y[3])-Math.abs(x[3])).slice(0,8))
+ }
+ detail(p,r.terms)
+ }
+ sel.onchange=inspect;inspect()
+ }
+ if(window.Chart)chart=new Chart($('plot'),{...cfg,options:{...cfg.options,animation:false,maintainAspectRatio:false,responsive:true}})
  put('status','계산 완료','Calculation complete')
- if(!window.Chart)put('status','차트를 불러오지 못해 숫자로 표시합니다.','Chart unavailable. Numerical results are shown.')
 }
 $('run').onclick=async()=>{
  if(busy)return
@@ -166,10 +324,18 @@ $('run').onclick=async()=>{
  controls.forEach(el=>el.disabled=true)
  try{
  const d={mode}
- if(mode===1)d.vectors=[coords('a'),coords('b')]
+ if(!searching()){
+ d.vectors=inputs()
+ if(mode===5){
+ d.mask=numbers($('mask').value)
+ if(d.mask.length!==d.vectors.length||!d.mask.includes(1)||d.mask.some(x=>![0,1].includes(x)))throw Error(L('행마다 0 또는 1을 주고 한 행 이상 선택하세요.','Use one 0 or 1 per row and include at least one row.'))
+ }
+ }
  else{
  d.query=$('q').value.trim();d.docs=$('docs').value.split('\n').map(s=>s.trim()).filter(Boolean)
  if(!d.query||!d.docs.length||d.docs.length>5||d.docs.some(s=>s.length>200))throw Error(L('질문과 문장 1~5개를 각각 200자 이내로 입력하세요.','Enter a query and one to five sentences, each up to 200 characters.'))
+ d.relevant=[...new Set(numbers($('rel').value))]
+ if(d.relevant.some(i=>!Number.isInteger(i)||i<1||i>d.docs.length))throw Error(L('관련 문서 번호는 1부터 현재 문서 수까지입니다.','Use relevant IDs from 1 to the current document count.'))
  if(mode===3)d.vectors=await vectors([d.query,...d.docs])
  }
  put('status','Python 준비 및 계산 중…','Starting Python and calculating…')
